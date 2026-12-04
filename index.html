@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>هدية سرية 💌</title>
+  
+  <!-- استدعاء خط Cairo العربي العصري -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  
+  <!-- مكتبة Tailwind CSS للتصميم المتجاوب -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* إعدادات الخط والخلفية العامة */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f3f4f6;
+      color: #1f2937;
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* انتقالات ناعمة بين الشاشات */
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 420px;
+      padding: 1.25rem;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .screen.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* أنيميشن اهتزاز عند كتابة باسورد خاطئ */
+    @keyframes shakeHorizontal {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-10px); }
+      30% { transform: translateX(10px); }
+      45% { transform: translateX(-8px); }
+      60% { transform: translateX(8px); }
+      75% { transform: translateX(-4px); }
+      90% { transform: translateX(4px); }
+    }
+
+    .shake {
+      animation: shakeHorizontal 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* أنيميشن نبض لطيف للدبدوب وختم القلب */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+
+    .teddy-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    /* تصميم الظرف الواقعي ثنائي الأبعاد مع فتحة 3D */
+    .envelope-scene {
+      position: relative;
+      width: 290px;
+      height: 195px;
+      margin: 2rem auto 1.75rem;
+      cursor: pointer;
+      perspective: 1000px;
+      user-select: none;
+      transition: transform 0.25s ease;
+    }
+
+    .envelope-scene:active {
+      transform: scale(0.97);
+    }
+
+    /* جسم الظرف الخلفي */
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: #c996a8;
+      border-radius: 14px;
+      box-shadow: 0 18px 35px -10px rgba(180, 110, 140, 0.35);
+      z-index: 1;
+    }
+
+    /* ورقة الجواب البيضاء داخل الظرف */
+    .envelope-letter {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 12px;
+      height: 165px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 16px;
+      z-index: 2;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      transition: transform 0.85s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* خطوط تزيينية داخل الورقة مثل الفيديو */
+    .letter-line-blue {
+      height: 6px;
+      width: 45%;
+      background: #93c5fd;
+      border-radius: 999px;
+      align-self: flex-end;
+    }
+
+    .letter-line-pink {
+      height: 6px;
+      width: 75%;
+      background: #fbcfe8;
+      border-radius: 999px;
+      align-self: flex-end;
+    }
+
+    .letter-line-gray {
+      height: 5px;
+      width: 60%;
+      background: #f3f4f6;
+      border-radius: 999px;
+      align-self: flex-end;
+    }
+
+    /* جيوب الظرف الجانبية والسفلية */
+    .envelope-pocket-left {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: #d8a7b8;
+      clip-path: polygon(0 0, 52% 52%, 0 100%);
+      border-radius: 14px 0 0 14px;
+      pointer-events: none;
+    }
+
+    .envelope-pocket-right {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: #d39fb1;
+      clip-path: polygon(100% 0, 48% 52%, 100% 100%);
+      border-radius: 0 14px 14px 0;
+      pointer-events: none;
+    }
+
+    .envelope-pocket-bottom {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background: #dfb0c0;
+      clip-path: polygon(0 100%, 50% 46%, 100% 100%);
+      border-radius: 0 0 14px 14px;
+      pointer-events: none;
+    }
+
+    /* غطاء الظرف العلوي القابل للفتح */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 112px;
+      background: #f8bbd0;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      border-radius: 14px 14px 0 0;
+      transform-origin: top center;
+      transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.2s linear 0.25s;
+      z-index: 5;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.08));
+    }
+
+    /* ختم القلب الوردي الدائري */
+    .heart-seal {
+      position: absolute;
+      top: 88px;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: #f06292;
+      border: 3px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 6px 14px rgba(240, 98, 146, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 6;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    /* حالة فتح الظرف */
+    .envelope-scene.opened .envelope-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .envelope-scene.opened .heart-seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.5);
+      pointer-events: none;
+    }
+
+    .envelope-scene.opened .envelope-letter {
+      transform: translateY(-78px);
+      z-index: 3;
+    }
+
+    /* قلوب صغيرة عائمة خلف الظرف */
+    .mini-heart {
+      position: absolute;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    /* تصميم الصور البولارويد مع الشريط اللاصق البنفسجي الفاتح */
+    .polaroid-card {
+      background: #ffffff;
+      padding: 8px 8px 22px 8px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+      position: relative;
+      transition: transform 0.3s ease;
+    }
+
+    .polaroid-card:hover {
+      transform: scale(1.03) rotate(0deg) !important;
+      z-index: 10;
+    }
+
+    .washi-tape {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-2deg);
+      width: 58px;
+      height: 20px;
+      background: rgba(196, 181, 253, 0.68);
+      backdrop-filter: blur(2px);
+      border-left: 1px dashed rgba(255, 255, 255, 0.6);
+      border-right: 1px dashed rgba(255, 255, 255, 0.6);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+      z-index: 5;
+    }
+
+    /* إخفاء شريط الأدوات في وضع تصوير الشاشة */
+    body.recording-mode .floating-controls {
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- أزرار التحكم العلوية الخفيفة (تخصيص + وضع التصوير) -->
+  <div id="floatingControls" class="floating-controls fixed top-3 left-3 right-3 z-40 flex items-center justify-between transition-opacity duration-300">
+    <button onclick="openCustomizer()" class="flex items-center gap-1.5 bg-white/90 backdrop-blur-md text-gray-700 hover:text-pink-600 text-xs font-bold px-3.5 py-2 rounded-full shadow-sm border border-gray-200/80 transition active:scale-95">
+      <span>⚙️</span>
+      <span>تخصيص</span>
+    </button>
+
+    <button onclick="toggleRecordingMode()" id="recBtn" class="flex items-center gap-1.5 bg-white/90 backdrop-blur-md text-gray-700 hover:text-pink-600 text-xs font-bold px-3.5 py-2 rounded-full shadow-sm border border-gray-200/80 transition active:scale-95">
+      <span>🎥</span>
+      <span>وضع التصوير</span>
+    </button>
+  </div>
+
+  <!-- زر مخفي في الزاوية للخروج من وضع التصوير عند النقر المزدوج -->
+  <div onclick="exitRecordingMode()" title="اضغط للخروج من وضع التصوير" class="fixed top-0 left-0 w-12 h-12 z-30"></div>
+
+  <!-- ==================== الشاشة 1: شاشة القفل ==================== -->
+  <main id="screenLock" class="screen active visible">
+    <div id="lockCard" class="w-full bg-white rounded-[28px] shadow-[0_12px_35px_rgba(0,0,0,0.06)] px-6 py-9 flex flex-col items-center text-center border border-gray-100">
+      
+      <!-- أيقونة الدبدوب -->
+      <div class="text-6xl mb-4 teddy-float select-none" aria-hidden="true">🧸</div>
+
+      <!-- العنوان الرئيسي -->
+      <h1 class="text-2xl font-extrabold text-gray-900 tracking-tight mb-1.5">
+        استنى استنى! 🔒
+      </h1>
+
+      <!-- الوصف الفرعي -->
+      <p class="text-sm text-gray-400 font-medium mb-6">
+        الجواب ده سر .. اكتب الباسورد
+      </p>
+
+      <!-- حقل إدخال الباسورد -->
+      <div class="w-full mb-3.5">
+        <input
+          id="passwordInput"
+          type="password"
+          inputmode="text"
+          autocomplete="off"
+          placeholder="اكتب الباسورد"
+          onkeydown="if(event.key === 'Enter') checkPassword()"
+          class="w-full text-center text-base font-bold text-gray-800 placeholder-gray-400 bg-white border-2 border-[#f48fb1] focus:border-[#ec4899] focus:ring-4 focus:ring-pink-100 rounded-[14px] py-3.5 px-4 outline-none transition"
+        />
+      </div>
+
+      <!-- زر فتح الجواب -->
+      <button
+        onclick="checkPassword()"
+        class="w-full py-3.5 px-6 rounded-[14px] text-white font-bold text-base shadow-[0_8px_20px_-4px_rgba(236,72,153,0.5)] active:scale-[0.98] transition transform cursor-pointer"
+        style="background: linear-gradient(135deg, #f472b6, #ec4899);"
+      >
+        افتح الجواب 😜
+      </button>
+
+      <!-- التلميح (Hint) -->
+      <p id="hintDisplay" class="mt-5 text-xs font-semibold text-gray-400">
+        Hint: تاريخ أول مرة اتقابلنا 🥰
+      </p>
+
+      <!-- رسالة الخطأ عند كتابة باسورد غلط -->
+      <p id="errorMessage" class="hidden mt-3 text-xs font-bold text-rose-500 bg-rose-50 px-3.5 py-2 rounded-xl border border-rose-100 leading-relaxed">
+        انت نسيت اول مره اتقابلنا كانت امتى ولا ايه 🙄
+      </p>
+    </div>
+  </main>
+
+  <!-- ==================== الشاشة 2: شاشة الظرف ==================== -->
+  <section id="screenEnvelope" class="screen">
+    <div class="w-full flex flex-col items-center text-center py-6">
+      
+      <!-- كلمة التشجيع العلوية -->
+      <h2 class="text-2xl font-extrabold text-gray-800 mb-2">
+        شاطر
+      </h2>
+
+      <!-- الظرف التفاعلي -->
+      <div id="envelopeBox" onclick="openEnvelope()" class="envelope-scene" role="button" aria-label="افتح الظرف">
+        <!-- قلوب زينة صغيرة حول الظرف -->
+        <svg class="mini-heart -top-5 left-6 w-5 h-5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <svg class="mini-heart bottom-4 -left-5 w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <svg class="mini-heart top-8 -right-5 w-4 h-4 text-pink-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+
+        <!-- جسم الظرف -->
+        <div class="envelope-back"></div>
+
+        <!-- الورقة الداخلية -->
+        <div class="envelope-letter">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-pink-400 text-xs">💌</span>
+            <div class="letter-line-blue"></div>
+          </div>
+          <div class="letter-line-pink"></div>
+          <div class="letter-line-gray"></div>
+          <div class="letter-line-pink" style="width: 55%;"></div>
+        </div>
+
+        <!-- الجيوب -->
+        <div class="envelope-pocket-left"></div>
+        <div class="envelope-pocket-right"></div>
+        <div class="envelope-pocket-bottom"></div>
+
+        <!-- الغطاء العلوي -->
+        <div class="envelope-flap"></div>
+
+        <!-- ختم القلب -->
+        <div class="heart-seal">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+          </svg>
+        </div>
+      </div>
+
+      <!-- نص التوجيه أسفل الظرف -->
+      <p class="text-sm font-semibold text-gray-500 mt-2 animate-pulse">
+        دوس ع الجواب
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================== الشاشة 3: شاشة الصور والرسالة ==================== -->
+  <section id="screenMemories" class="screen">
+    
+    <!-- بطاقة الاسم العلوية -->
+    <div class="w-full bg-white rounded-[22px] shadow-[0_8px_25px_rgba(0,0,0,0.05)] py-3.5 px-6 mb-4 text-center border border-gray-100">
+      <h2 id="recipientNameDisplay" class="text-xl font-extrabold text-[#ec4899]">
+        مريم
+      </h2>
+    </div>
+
+    <!-- البطاقة الرئيسية للصور والرسالة -->
+    <div class="w-full bg-white rounded-[28px] shadow-[0_12px_35px_rgba(0,0,0,0.06)] p-5 pt-7 border border-gray-100 relative overflow-hidden">
+      
+      <!-- قلوب زينة خفيفة في الخلفية -->
+      <span class="absolute top-3 left-4 text-gray-300 text-sm select-none">♡</span>
+      <span class="absolute top-1/2 right-3 text-pink-200 text-base select-none">♡</span>
+      <span class="absolute bottom-20 left-4 text-gray-300 text-sm select-none">♡</span>
+
+      <!-- شبكة الصور البولارويد (2 فوق + 1 تحت في المنتصف) -->
+      <div class="flex flex-col items-center gap-4 mb-6">
+        
+        <!-- الصف العلوي: صورتين مائلتين -->
+        <div class="grid grid-cols-2 gap-3.5 w-full px-1">
+          <!-- الصورة 1 -->
+          <div class="polaroid-card" style="transform: rotate(-4deg);">
+            <div class="washi-tape"></div>
+            <div class="aspect-[4/5] w-full overflow-hidden rounded-[6px] bg-pink-50">
+              <img id="photoDisplay1" src="" alt="ذكرى 1" class="w-full h-full object-cover" />
+            </div>
+          </div>
+
+          <!-- الصورة 2 -->
+          <div class="polaroid-card" style="transform: rotate(4deg);">
+            <div class="washi-tape" style="transform: translateX(-50%) rotate(3deg);"></div>
+            <div class="aspect-[4/5] w-full overflow-hidden rounded-[6px] bg-purple-50">
+              <img id="photoDisplay2" src="" alt="ذكرى 2" class="w-full h-full object-cover" />
+            </div>
+          </div>
+        </div>
+
+        <!-- الصف السفلي: صورة واحدة في المنتصف -->
+        <div class="w-[56%] mt-1">
+          <div class="polaroid-card" style="transform: rotate(-1.5deg);">
+            <div class="washi-tape"></div>
+            <div class="aspect-[4/5] w-full overflow-hidden rounded-[6px] bg-rose-50">
+              <img id="photoDisplay3" src="" alt="ذكرى 3" class="w-full h-full object-cover" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- نص الرسالة الرومانسية / التهنئة -->
+      <div class="bg-pink-50/60 rounded-2xl p-4 text-center border border-pink-100/80">
+        <p id="messageDisplay" class="text-sm font-semibold text-gray-700 leading-7 whitespace-pre-line">
+          كل سنة وأنتِ أجمل حاجة حصلت في حياتي ❤️
+          وجودك جنبي بيخلي كل يوم أحلى من اللي قبله، ربنا يديمك ليا العمر كله ونفضل دايماً مع بعض ✨🎂
+        </p>
+      </div>
+
+      <!-- زر إعادة العرض -->
+      <div class="mt-5 flex justify-center">
+        <button onclick="resetExperience()" class="text-xs font-bold text-gray-400 hover:text-pink-500 flex items-center gap-1.5 py-2 px-4 rounded-full hover:bg-pink-50 transition">
+          <span>إعادة العرض</span>
+          <span>🔄</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== نافذة تخصيص الهدية وتصدير الملف ==================== -->
+  <div id="customizerModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-md rounded-[26px] shadow-2xl p-5 my-auto max-h-[90dvh] overflow-y-auto">
+      
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-gray-100">
+        <h3 class="text-lg font-extrabold text-gray-800">تخصيص الهدية ✨</h3>
+        <button onclick="closeCustomizer()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3.5 text-right">
+        <!-- الاسم -->
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">اسم الشخص (يظهر فوق الصور)</label>
+          <input id="inputName" type="text" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 focus:border-pink-400 outline-none" value="مريم" />
+        </div>
+
+        <!-- الباسورد والتلميح -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">الباسورد السري</label>
+            <input id="inputPassword" type="text" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 focus:border-pink-400 outline-none" value="1234" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">التلميح (Hint)</label>
+            <input id="inputHint" type="text" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 focus:border-pink-400 outline-none" value="تاريخ أول مرة اتقابلنا 🥰" />
+          </div>
+        </div>
+
+        <!-- رسالة الخطأ -->
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">رسالة الباسورد الغلط</label>
+          <input id="inputErrorMsg" type="text" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 focus:border-pink-400 outline-none" value="انت نسيت اول مره اتقابلنا كانت امتى ولا ايه 🙄" />
+        </div>
+
+        <!-- اختيار 3 صور -->
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1.5">اختيار 3 صور من جهازك</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-pink-200 hover:border-pink-400 rounded-xl p-2 text-center bg-pink-50/40">
+              <span class="text-base">🖼️</span>
+              <span class="text-[11px] font-bold text-pink-600 mt-1" id="labelPhoto1">صورة 1</span>
+              <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 1)" />
+            </label>
+            <label class="cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-pink-200 hover:border-pink-400 rounded-xl p-2 text-center bg-pink-50/40">
+              <span class="text-base">🖼️</span>
+              <span class="text-[11px] font-bold text-pink-600 mt-1" id="labelPhoto2">صورة 2</span>
+              <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 2)" />
+            </label>
+            <label class="cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-pink-200 hover:border-pink-400 rounded-xl p-2 text-center bg-pink-50/40">
+              <span class="text-base">🖼️</span>
+              <span class="text-[11px] font-bold text-pink-600 mt-1" id="labelPhoto3">صورة 3</span>
+              <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 3)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- الرسالة -->
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">رسالتك الخاصة</label>
+          <textarea id="inputMessage" rows="3" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2 focus:border-pink-400 outline-none leading-relaxed">كل سنة وأنتِ أجمل حاجة حصلت في حياتي ❤️
+وجودك جنبي بيخلي كل يوم أحلى من اللي قبله، ربنا يديمك ليا العمر كله ونفضل دايماً مع بعض ✨🎂</textarea>
+        </div>
+
+        <!-- أزرار الحفظ والتحميل -->
+        <div class="pt-2 flex flex-col gap-2">
+          <button onclick="applyCustomSettings()" class="w-full py-3 rounded-xl text-white font-bold text-sm shadow-md active:scale-98 transition" style="background: linear-gradient(135deg, #f472b6, #ec4899);">
+            حفظ ومعاينة التعديلات ✅
+          </button>
+
+          <button onclick="downloadStandaloneHTML()" class="w-full py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition">
+            <span>تحميل كملف HTML جاهز للرفع (GitHub)</span>
+            <span>📥</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- إشعار Toast خفيف -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-gray-900/90 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+    تم الحفظ بنجاح!
+  </div>
+
+  <script>
+    // ==================== الصور الافتراضية المرسومة كـ SVG أنيق ====================
+    function createPlaceholderSVG(bg1, bg2, emoji, label) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500">
+          <defs>
+            <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${bg1}"/>
+              <stop offset="100%" stop-color="${bg2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="400" height="500" fill="url(#g)"/>
+          <circle cx="200" cy="210" r="85" fill="rgba(255,255,255,0.45)"/>
+          <text x="200" y="235" font-size="85" text-anchor="middle">${emoji}</text>
+          <text x="200" y="355" font-family="sans-serif" font-size="24" font-weight="bold" fill="#831843" text-anchor="middle">${label}</text>
+        </svg>
+      `;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.trim());
+    }
+
+    // ==================== حالة التطبيق القابلة للتخصيص ====================
+    const DEFAULT_CONFIG = {
+      name: "مريم",
+      password: "1234",
+      hint: "تاريخ أول مرة اتقابلنا 🥰",
+      errorMsg: "انت نسيت اول مره اتقابلنا كانت امتى ولا ايه 🙄",
+      message: "كل سنة وأنتِ أجمل حاجة حصلت في حياتي ❤️\nوجودك جنبي بيخلي كل يوم أحلى من اللي قبله، ربنا يديمك ليا العمر كله ونفضل دايماً مع بعض ✨🎂",
+      photos: [
+        createPlaceholderSVG("#fce7f3", "#fbcfe8", "💑", "أجمل ذكرى"),
+        createPlaceholderSVG("#ede9fe", "#ddd6fe", "✨", "سوا دايماً"),
+        createPlaceholderSVG("#ffe4e6", "#fecdd3", "💍", "بحبك")
+      ]
+    };
+
+    // تحميل الإعدادات المحفوظة أو استخدام الافتراضية
+    let appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    try {
+      const saved = localStorage.getItem("giftCardConfig_v1");
+      if (saved) {
+        appConfig = { ...appConfig, ...JSON.parse(saved) };
+      }
+    } catch (e) {
+      console.warn("LocalStorage unavailable", e);
+    }
+
+    // تحديث الواجهة بالبيانات الحالية
+    function renderConfigToUI() {
+      document.getElementById("hintDisplay").textContent = "Hint: " + appConfig.hint;
+      document.getElementById("errorMessage").textContent = appConfig.errorMsg;
+      document.getElementById("recipientNameDisplay").textContent = appConfig.name;
+      document.getElementById("messageDisplay").textContent = appConfig.message;
+
+      document.getElementById("photoDisplay1").src = appConfig.photos[0];
+      document.getElementById("photoDisplay2").src = appConfig.photos[1];
+      document.getElementById("photoDisplay3").src = appConfig.photos[2];
+
+      // مزامنة حقول نافذة التخصيص
+      document.getElementById("inputName").value = appConfig.name;
+      document.getElementById("inputPassword").value = appConfig.password;
+      document.getElementById("inputHint").value = appConfig.hint;
+      document.getElementById("inputErrorMsg").value = appConfig.errorMsg;
+      document.getElementById("inputMessage").value = appConfig.message;
+    }
+
+    // ==================== التنقل بين الشاشات ====================
+    function switchScreen(hideId, showId) {
+      const current = document.getElementById(hideId);
+      const next = document.getElementById(showId);
+
+      current.classList.remove("visible");
+      setTimeout(() => {
+        current.classList.remove("active");
+        next.classList.add("active");
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            next.classList.add("visible");
+          });
+        });
+      }, 350);
+    }
+
+    // ==================== منطق الشاشة 1: التحقق من الباسورد ====================
+    function checkPassword() {
+      const inputEl = document.getElementById("passwordInput");
+      const lockCard = document.getElementById("lockCard");
+      const errorEl = document.getElementById("errorMessage");
+      const entered = inputEl.value.trim();
+
+      if (entered === appConfig.password) {
+        errorEl.classList.add("hidden");
+        inputEl.blur();
+        switchScreen("screenLock", "screenEnvelope");
+      } else {
+        errorEl.classList.remove("hidden");
+        lockCard.classList.remove("shake");
+        void lockCard.offsetWidth; // إعادة تشغيل الأنيميشن
+        lockCard.classList.add("shake");
+      }
+    }
+
+    // ==================== منطق الشاشة 2: فتح الظرف ====================
+    let isEnvelopeOpening = false;
+    function openEnvelope() {
+      if (isEnvelopeOpening) return;
+      isEnvelopeOpening = true;
+
+      const envelopeBox = document.getElementById("envelopeBox");
+      envelopeBox.classList.add("opened");
+
+      // الانتقال لشاشة الصور بعد خروج الورقة من الظرف
+      setTimeout(() => {
+        switchScreen("screenEnvelope", "screenMemories");
+      }, 1300);
+    }
+
+    // ==================== إعادة العرض من البداية ====================
+    function resetExperience() {
+      isEnvelopeOpening = false;
+      document.getElementById("envelopeBox").classList.remove("opened");
+      document.getElementById("passwordInput").value = "";
+      document.getElementById("errorMessage").classList.add("hidden");
+      switchScreen("screenMemories", "screenLock");
+    }
+
+    // ==================== وضع تصوير الشاشة (Screen Record Mode) ====================
+    function toggleRecordingMode() {
+      document.body.classList.add("recording-mode");
+      showToast("تم تفعيل وضع التصوير 🎥 (اضغط أعلى اليسار للعودة)");
+    }
+
+    function exitRecordingMode() {
+      if (document.body.classList.contains("recording-mode")) {
+        document.body.classList.remove("recording-mode");
+        showToast("تم إظهار أزرار التحكم");
+      }
+    }
+
+    // ==================== نافذة التخصيص ورفع الصور ====================
+    function openCustomizer() {
+      const modal = document.getElementById("customizerModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeCustomizer() {
+      const modal = document.getElementById("customizerModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    // ضغط وتحويل الصور المرفوعة إلى Base64 لتعمل داخل الملف الواحد
+    function handleImageUpload(event, index) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const maxDim = 800;
+          let w = img.width;
+          let h = img.height;
+
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+
+          appConfig.photos[index - 1] = canvas.toDataURL("image/jpeg", 0.82);
+          document.getElementById(`labelPhoto${index}`).textContent = "تم الاختيار ✓";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyCustomSettings() {
+      appConfig.name = document.getElementById("inputName").value.trim() || "مريم";
+      appConfig.password = document.getElementById("inputPassword").value.trim() || "1234";
+      appConfig.hint = document.getElementById("inputHint").value.trim() || "تاريخ أول مرة اتقابلنا 🥰";
+      appConfig.errorMsg = document.getElementById("inputErrorMsg").value.trim() || "الباسورد غلط جرب تاني 🙄";
+      appConfig.message = document.getElementById("inputMessage").value.trim();
+
+      try {
+        localStorage.setItem("giftCardConfig_v1", JSON.stringify(appConfig));
+      } catch (e) {
+        console.warn("Could not save to localStorage", e);
+      }
+
+      renderConfigToUI();
+      closeCustomizer();
+      showToast("تم حفظ التعديلات بنجاح ✨");
+    }
+
+    // ==================== تصدير ملف index.html مستقل وجاهز للرفع ====================
+    function downloadStandaloneHTML() {
+      applyCustomSettings();
+
+      // نسخ الكود الحالي وحقن الإعدادات المخصصة بداخله وإخفاء زر التخصيص الافتراضي للنسخة النهائية
+      let htmlSource = document.documentElement.outerHTML;
+      const serializedConfig = JSON.stringify(appConfig);
+
+      htmlSource = htmlSource.replace(
+        /let appConfig = JSON\.parse\(JSON\.stringify\(DEFAULT_CONFIG\)\);[\s\S]*?renderConfigToUI\(\);/,
+        `let appConfig = ${serializedConfig};\n    renderConfigToUI();`
+      );
+
+      // إزالة أزرار التخصيص من النسخة النهائية المرسلة للطرف الآخر
+      htmlSource = htmlSource.replace(
+        /<div id="floatingControls"[\s\S]*?<\/div>\s*<!-- زر مخفي/,
+        `<!-- زر مخفي`
+      );
+
+      const blob = new Blob(["<!DOCTYPE html>\n" + htmlSource], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast("تم تحميل ملف index.html جاهز للرفع 📥");
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById("toast");
+      toast.textContent = text;
+      toast.classList.remove("opacity-0");
+      setTimeout(() => {
+        toast.classList.add("opacity-0");
+      }, 2600);
+    }
+
+    // تشغيل التهيئة عند فتح الصفحة
+    window.addEventListener("DOMContentLoaded", () => {
+      renderConfigToUI();
+    });
+  </script>
+</body>
+</html>
